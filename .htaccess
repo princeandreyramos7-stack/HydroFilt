@@ -1,0 +1,59 @@
+# =============================================================================
+# HydroFilt – Apache / LiteSpeed rules (works on XAMPP and most shared hosts)
+# =============================================================================
+
+# No directory listings
+Options -Indexes
+
+DirectoryIndex index.php
+
+# -----------------------------------------------------------------------------
+# Pass the ESP32 "Authorization: Bearer <token>" header through to PHP.
+# Many shared hosts (PHP-FPM / CGI) strip it otherwise → device gets 401.
+# -----------------------------------------------------------------------------
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Block development / private folders if they were uploaded by mistake
+    RewriteRule ^(tests|HydroFilt_ESP32|private_migration_backups|deploy_tools)(/|$) - [F,L]
+
+    # -------------------------------------------------------------------------
+    # OPTIONAL: force HTTPS for browsers. Enable ONLY after the site has SSL.
+    # The ESP32 API endpoints are excluded so older firmware using http:// keeps
+    # working (HTTP redirects break ESP32 POST requests).
+    # -------------------------------------------------------------------------
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    # RewriteCond %{REQUEST_URI} !(sensor_data|pending_command|command_result|latest_reading|device_status)\.php$
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Never serve secrets, database dumps, notes, firmware or backups
+# -----------------------------------------------------------------------------
+<FilesMatch "^(env\.php|env\.example\.php|create_admin\.php)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|md|py|ino|bak|log|ini|sh|zip|json)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# -----------------------------------------------------------------------------
+# Basic security headers
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

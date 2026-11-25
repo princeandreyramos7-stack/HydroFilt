@@ -1,0 +1,695 @@
+/* =============================================================================
+   HydroFilt – Application Stylesheet
+   File: assets/css/app.css
+
+   Table of Contents:
+   1.  CSS Custom Properties (Design Tokens)
+   2.  Reset & Base
+   3.  Layout: Wrapper, Sidebar, Main
+   4.  Top Navbar
+   5.  Sidebar Navigation
+   6.  Page Header / Breadcrumb
+   7.  Cards (Generic)
+   8.  Sensor Cards
+   9.  Status Bar & Pills
+   10. Tables
+   11. Forms & Inputs
+   12. Buttons
+   13. Badges (Role, Status, Severity)
+   14. Alert / Flash Messages
+   15. Avatar
+   16. Dashboard: Quality Status Block
+   17. Dashboard: Pump Status Block
+   18. Error Pages (403, etc.)
+   19. Login Page
+   20. Filtration Control Page
+   21. Utility Classes
+   22. Responsive / Mobile
+   ============================================================================= */
+
+/* =============================================================================
+   1. CSS Custom Properties
+   ============================================================================= */
+:root {
+  --hf-primary:        #1565C0;
+  --hf-primary-dark:   #0D47A1;
+  --hf-primary-light:  #1976D2;
+  --hf-accent:         #00ACC1;
+  --hf-accent-light:   #E0F7FA;
+  --hf-bg:             #F0F4F8;
+  --hf-surface:        #FFFFFF;
+  --hf-border:         #DEE2E6;
+  --hf-text:           #212529;
+  --hf-text-muted:     #6C757D;
+  --hf-sidebar-bg:     #0D2B4E;
+  --hf-sidebar-text:   #B0C4DE;
+  --hf-sidebar-active: #1565C0;
+  --hf-sidebar-hover:  rgba(255,255,255,0.08);
+  --hf-sidebar-width:  260px;
+  --hf-navbar-height:  58px;
+  --hf-ok:      #2E7D32;
+  --hf-ok-bg:   #E8F5E9;
+  --hf-warn:    #E65100;
+  --hf-warn-bg: #FFF3E0;
+  --hf-crit:    #C62828;
+  --hf-crit-bg: #FFEBEE;
+  --hf-off:     #546E7A;
+  --hf-off-bg:  #ECEFF1;
+  --hf-shadow-sm: 0 1px 4px rgba(0,0,0,.08);
+  --hf-shadow:    0 2px 10px rgba(0,0,0,.10);
+  --hf-shadow-md: 0 4px 18px rgba(0,0,0,.13);
+  --hf-radius:    8px;
+  --hf-radius-lg: 12px;
+}
+
+/* =============================================================================
+   2. Reset & Base
+   ============================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 15px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--hf-bg);
+  color: var(--hf-text);
+  line-height: 1.6;
+  margin: 0;
+}
+a { color: var(--hf-primary); text-decoration: none; }
+a:hover { color: var(--hf-primary-dark); text-decoration: underline; }
+img { max-width: 100%; }
+
+/* =============================================================================
+   3. Layout
+   ============================================================================= */
+.hf-wrapper {
+  display: flex;
+  min-height: 100vh;
+  padding-top: var(--hf-navbar-height);
+}
+.hf-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--hf-sidebar-width);
+  transition: margin-left .25s ease;
+}
+.hf-content-inner {
+  padding: 1.5rem;
+  max-width: 1400px;
+}
+
+/* =============================================================================
+   4. Top Navbar
+   ============================================================================= */
+.hf-navbar {
+  background: var(--hf-primary);
+  height: var(--hf-navbar-height);
+  box-shadow: 0 2px 8px rgba(0,0,0,.20);
+  z-index: 1050;
+}
+.hf-brand-icon { color: var(--hf-accent); font-size: 1.5rem; line-height: 1; }
+.hf-brand-name { color: #fff; font-size: 1.2rem; font-weight: 700; letter-spacing: .5px; }
+.hf-navbar .dropdown-menu {
+  border: none;
+  box-shadow: var(--hf-shadow-md);
+  border-radius: var(--hf-radius);
+  min-width: 220px;
+}
+
+/* =============================================================================
+   5. Sidebar Navigation
+   ============================================================================= */
+.hf-sidebar {
+  position: fixed;
+  top: var(--hf-navbar-height);
+  left: 0;
+  width: var(--hf-sidebar-width);
+  height: calc(100vh - var(--hf-navbar-height));
+  background: var(--hf-sidebar-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 1040;
+  transition: transform .25s ease;
+  display: flex;
+  flex-direction: column;
+}
+.hf-sidebar::-webkit-scrollbar { width: 4px; }
+.hf-sidebar::-webkit-scrollbar-track { background: transparent; }
+.hf-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
+.hf-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: .75rem 0;
+}
+.hf-sidebar-user {
+  padding: 1rem 1.25rem .75rem;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  margin-bottom: .5rem;
+}
+.hf-sidebar-user-name {
+  color: #fff;
+  font-weight: 600;
+  font-size: .95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hf-sidebar-user-role { color: var(--hf-sidebar-text); font-size: .78rem; margin-top: .1rem; }
+.hf-nav-list { list-style: none; padding: 0; margin: 0; flex: 1; }
+.hf-nav-list li { margin: 0; }
+.hf-nav-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem 1.25rem;
+  color: var(--hf-sidebar-text);
+  font-size: .9rem;
+  border-radius: 0;
+  transition: background .15s, color .15s;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hf-nav-link:hover { background: var(--hf-sidebar-hover); color: #fff; text-decoration: none; }
+.hf-nav-link.active {
+  background: var(--hf-sidebar-active);
+  color: #fff;
+  font-weight: 600;
+  border-left: 3px solid var(--hf-accent);
+}
+.hf-nav-link--expanded {
+  background: rgba(255,255,255,.06);
+  color: #fff;
+}
+.hf-nav-icon { font-size: 1.05rem; width: 1.3rem; text-align: center; flex-shrink: 0; }
+.hf-nav-section-label {
+  padding: .9rem 1.25rem .25rem;
+  color: rgba(176,196,222,.5);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.hf-nav-sub {
+  list-style: none; padding: 0; margin: 0;
+  background: rgba(0,0,0,.15);
+  overflow: hidden; max-height: 0;
+  transition: max-height .25s ease;
+}
+.hf-nav-sub.open { max-height: 300px; }
+.hf-nav-sub .hf-nav-link { padding-left: 3rem; font-size: .86rem; }
+.hf-nav-toggle-arrow { margin-left: auto; font-size: .8rem; transition: transform .2s; }
+.hf-nav-toggle-arrow.open { transform: rotate(90deg); }
+.hf-sidebar-footer {
+  padding: .5rem .5rem .75rem;
+  border-top: 1px solid rgba(255,255,255,.08);
+  margin-top: auto;
+}
+.hf-sidebar-branding {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-top: 0;
+  color: #fff;
+}
+.hf-sidebar-wave {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 90px;
+  pointer-events: none;
+}
+.hf-sidebar-motto {
+  position: relative;
+  margin: 0 0 .85rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.hf-sidebar-location {
+  position: relative;
+  border-top: 1px solid rgba(255,255,255,.2);
+  padding-top: .75rem;
+  color: var(--hf-sidebar-text);
+  font-size: .78rem;
+  line-height: 1.6;
+}
+
+/* =============================================================================
+   6. Page Header / Breadcrumb
+   ============================================================================= */
+.hf-page-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; flex-wrap: wrap;
+  gap: .5rem; margin-bottom: 1.25rem;
+}
+.hf-page-title { font-size: 1.35rem; font-weight: 700; color: var(--hf-primary-dark); margin: 0; }
+.breadcrumb { font-size: .82rem; margin: 0; padding: 0; background: none; }
+.breadcrumb-item + .breadcrumb-item::before { color: var(--hf-text-muted); }
+
+/* =============================================================================
+   7. Cards (Generic)
+   ============================================================================= */
+.hf-card {
+  background: var(--hf-surface);
+  border: 1px solid var(--hf-border);
+  border-radius: var(--hf-radius);
+  box-shadow: var(--hf-shadow-sm);
+}
+.hf-card-header {
+  background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-primary-light) 100%);
+  color: #fff;
+  font-weight: 600;
+  font-size: .9rem;
+  padding: .7rem 1rem;
+  border-radius: var(--hf-radius) var(--hf-radius) 0 0;
+  border: none;
+}
+
+/* =============================================================================
+   8. Sensor Cards
+   ============================================================================= */
+.hf-card-sensor {
+  border-radius: var(--hf-radius);
+  border: 1px solid var(--hf-border);
+  transition: box-shadow .2s, transform .15s;
+  background: var(--hf-surface);
+}
+.hf-card-sensor:hover { box-shadow: var(--hf-shadow-md); transform: translateY(-2px); }
+.hf-card-sensor--normal  { border-top: 4px solid var(--hf-ok); }
+.hf-card-sensor--alert   { border-top: 4px solid var(--hf-crit); background: #fff8f8; }
+.hf-card-sensor--warning { border-top: 4px solid #F9A825; background: #fffdf0; }
+.hf-card-sensor--unknown { border-top: 4px solid var(--hf-off); background: #f8f9fa; }
+.hf-sensor-icon { font-size: 1.8rem; color: var(--hf-primary-light); margin-bottom: .35rem; }
+.hf-card-sensor--alert   .hf-sensor-icon { color: var(--hf-crit); }
+.hf-card-sensor--warning .hf-sensor-icon { color: #F9A825; }
+.hf-card-sensor--unknown .hf-sensor-icon { color: var(--hf-off); }
+.hf-sensor-label {
+  font-size: .78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .6px;
+  color: var(--hf-text-muted); margin-bottom: .15rem;
+}
+.hf-sensor-value { font-size: 2rem; font-weight: 700; color: var(--hf-primary-dark); line-height: 1.1; }
+.hf-card-sensor--alert   .hf-sensor-value { color: var(--hf-crit); }
+.hf-card-sensor--warning .hf-sensor-value { color: #E65100; }
+.hf-card-sensor--unknown .hf-sensor-value { color: var(--hf-off); }
+.hf-sensor-unit  { font-size: .8rem; color: var(--hf-text-muted); margin-bottom: .4rem; }
+.hf-sensor-range { font-size: .72rem; color: var(--hf-text-muted); }
+
+/* =============================================================================
+   9. Status Bar & Pills
+   ============================================================================= */
+.hf-status-bar {
+  background: var(--hf-surface);
+  border: 1px solid var(--hf-border);
+  border-radius: var(--hf-radius);
+  padding: .6rem 1rem;
+  box-shadow: var(--hf-shadow-sm);
+}
+.hf-status-pill { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--hf-text-muted); }
+.hf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.hf-dot--green  { background: #2E7D32; box-shadow: 0 0 0 2px #a5d6a7; }
+.hf-dot--yellow { background: #F9A825; box-shadow: 0 0 0 2px #fff176; }
+.hf-dot--red    { background: #C62828; box-shadow: 0 0 0 2px #ef9a9a; }
+.hf-dot--gray   { background: #90A4AE; box-shadow: 0 0 0 2px #cfd8dc; }
+
+/* =============================================================================
+   10. Tables
+   ============================================================================= */
+.hf-table { font-size: .87rem; }
+.hf-table thead th {
+  background: #EEF2F7; color: var(--hf-primary-dark);
+  font-weight: 700; font-size: .78rem;
+  text-transform: uppercase; letter-spacing: .5px;
+  border-bottom: 2px solid var(--hf-border);
+  white-space: nowrap; padding: .65rem .85rem;
+}
+.hf-table tbody td { padding: .6rem .85rem; vertical-align: middle; border-color: var(--hf-border); }
+.hf-table tbody tr:hover { background: #f5f8ff; }
+
+/* =============================================================================
+   11. Forms & Inputs
+   ============================================================================= */
+.hf-input {
+  border-color: var(--hf-border); border-radius: 6px;
+  font-size: .9rem; transition: border-color .15s, box-shadow .15s;
+}
+.hf-input:focus {
+  border-color: var(--hf-primary-light);
+  box-shadow: 0 0 0 3px rgba(21,101,192,.15);
+}
+.hf-input-icon { background: #EEF2F7; border-color: var(--hf-border); color: var(--hf-text-muted); }
+
+/* =============================================================================
+   12. Buttons
+   ============================================================================= */
+.hf-btn-primary {
+  background: var(--hf-primary); border-color: var(--hf-primary);
+  color: #fff; font-weight: 600; border-radius: 6px;
+  transition: background .15s, box-shadow .15s;
+}
+.hf-btn-primary:hover, .hf-btn-primary:focus {
+  background: var(--hf-primary-dark); border-color: var(--hf-primary-dark);
+  color: #fff; box-shadow: 0 2px 8px rgba(13,71,161,.35);
+}
+.hf-btn-danger {
+  background: var(--hf-crit); border-color: var(--hf-crit);
+  color: #fff; font-weight: 600; border-radius: 6px;
+}
+.hf-btn-danger:hover { background: #8B0000; border-color: #8B0000; color: #fff; }
+.hf-btn-success {
+  background: var(--hf-ok); border-color: var(--hf-ok);
+  color: #fff; font-weight: 600; border-radius: 6px;
+}
+.hf-btn-success:hover { background: #1B5E20; border-color: #1B5E20; color: #fff; }
+
+/* =============================================================================
+   13. Badges
+   ============================================================================= */
+.hf-role-badge {
+  background: rgba(21,101,192,.12); color: var(--hf-primary);
+  font-weight: 600; font-size: .72rem;
+  padding: .28em .7em; border-radius: 20px;
+  border: 1px solid rgba(21,101,192,.25); letter-spacing: .3px;
+}
+
+/* =============================================================================
+   14. Alert / Flash Messages
+   ============================================================================= */
+.alert { border-radius: var(--hf-radius); font-size: .9rem; }
+.alert-success { border-left: 4px solid var(--hf-ok); }
+.alert-danger  { border-left: 4px solid var(--hf-crit); }
+.alert-warning { border-left: 4px solid #F9A825; }
+.alert-info    { border-left: 4px solid var(--hf-accent); }
+
+/* =============================================================================
+   15. Avatar
+   ============================================================================= */
+.hf-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--hf-primary-light); color: #fff;
+  font-weight: 700; border-radius: 50%; flex-shrink: 0;
+  width: 34px; height: 34px; font-size: .9rem;
+}
+.hf-avatar--sm { width: 28px; height: 28px; font-size: .78rem; }
+.hf-avatar--lg {
+  width: 72px; height: 72px; font-size: 1.8rem;
+  background: linear-gradient(135deg, var(--hf-primary) 0%, var(--hf-accent) 100%);
+}
+
+/* =============================================================================
+   16. Dashboard: Quality Status Block
+   ============================================================================= */
+.hf-quality-status {
+  display: flex; align-items: flex-start; gap: 1rem;
+  padding: 1rem; border-radius: var(--hf-radius); font-size: .9rem;
+}
+.hf-quality-status--ok   { background: var(--hf-ok-bg);   border: 1px solid #A5D6A7; color: var(--hf-ok); }
+.hf-quality-status--warn { background: var(--hf-warn-bg);  border: 1px solid #FFCC80; color: var(--hf-warn); }
+.hf-quality-status--crit { background: var(--hf-crit-bg);  border: 1px solid #EF9A9A; color: var(--hf-crit); }
+.hf-quality-status--ok i, .hf-quality-status--warn i, .hf-quality-status--crit i { font-size: 1.6rem; }
+
+/* =============================================================================
+   17. Dashboard: Pump Status Block
+   ============================================================================= */
+.hf-pump-status {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 1rem; border-radius: var(--hf-radius); margin-bottom: .75rem;
+}
+.hf-pump-status--on  { background: var(--hf-ok-bg);  border: 1px solid #A5D6A7; }
+.hf-pump-status--off { background: var(--hf-off-bg); border: 1px solid #B0BEC5; }
+.hf-pump-label {
+  font-size: .78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .6px; color: var(--hf-text-muted);
+}
+.hf-pump-value { font-size: 1.2rem; font-weight: 700; }
+.hf-pump-status--on  .hf-pump-value { color: var(--hf-ok); }
+.hf-pump-status--off .hf-pump-value { color: var(--hf-off); }
+
+/* =============================================================================
+   18. Error Pages
+   ============================================================================= */
+.hf-error-card {
+  background: var(--hf-surface); border-radius: var(--hf-radius-lg);
+  box-shadow: var(--hf-shadow-md); padding: 3rem 2.5rem;
+  max-width: 500px; width: 100%;
+}
+.hf-error-icon    { font-size: 4rem; color: var(--hf-crit); margin-bottom: .5rem; }
+.hf-error-code    { font-size: 5rem; font-weight: 900; color: var(--hf-primary); line-height: 1; margin-bottom: .25rem; opacity: .15; }
+.hf-error-heading { font-size: 1.6rem; font-weight: 700; color: var(--hf-primary-dark); margin-bottom: .5rem; }
+.hf-error-user-info { background: var(--hf-bg); border-radius: 6px; padding: .5rem 1rem; display: inline-block; }
+
+/* =============================================================================
+   19. Login Page
+   ============================================================================= */
+.hf-login-body {
+  background: linear-gradient(135deg, #0D2B4E 0%, #1565C0 60%, #00ACC1 100%);
+  min-height: 100vh; display: flex; align-items: stretch;
+}
+.hf-login-wrapper { display: flex; width: 100%; min-height: 100vh; }
+.hf-login-brand {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 3rem;
+  background: linear-gradient(160deg, rgba(13,43,78,.95) 0%, rgba(21,101,192,.85) 100%);
+}
+.hf-login-brand-inner { max-width: 380px; }
+.hf-login-logo { font-size: 4.5rem; color: var(--hf-accent); margin-bottom: 1rem; line-height: 1; }
+.hf-login-brand-title { font-size: 2.5rem; font-weight: 900; color: #fff; letter-spacing: 1px; margin-bottom: .25rem; }
+.hf-login-brand-sub { color: rgba(255,255,255,.7); font-size: .92rem; margin-bottom: 1.5rem; }
+.hf-login-divider { border-color: rgba(255,255,255,.2); margin: 1.5rem 0; }
+.hf-login-feature-list { list-style: none; padding: 0; margin: 0; color: rgba(255,255,255,.8); font-size: .9rem; }
+.hf-login-feature-list li { padding: .35rem 0; display: flex; align-items: center; gap: .75rem; }
+.hf-login-feature-list i { color: var(--hf-accent); font-size: 1.05rem; width: 1.2rem; text-align: center; }
+.hf-login-form-panel { width: 460px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 2.5rem; }
+.hf-login-form-inner { width: 100%; max-width: 380px; }
+.hf-login-heading { font-size: 1.75rem; font-weight: 800; color: var(--hf-primary-dark); margin-bottom: .25rem; }
+.hf-text-primary { color: var(--hf-primary); }
+.hf-password-toggle { border-color: var(--hf-border); background: #f8f9fa; }
+
+/* Centered public login page */
+.hf-login-page {
+  display: block; min-height: 100svh;
+  background:
+    linear-gradient(rgba(4, 27, 55, .78), rgba(5, 40, 78, .82)),
+    url('../images/hydrofilt-landing-water.png') center / cover no-repeat fixed;
+}
+.hf-login-page .hf-login-wrapper {
+  min-height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.hf-login-header {
+  display: flex; align-items: center; min-height: 68px; padding: .85rem clamp(1.25rem, 4vw, 3.5rem);
+  background: rgba(4, 29, 59, .5); border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.hf-login-header-brand {
+  display: inline-flex; align-items: center; gap: .55rem; color: #fff;
+  font-size: 1.3rem; font-weight: 800; text-decoration: none;
+}
+.hf-login-header-brand:hover, .hf-login-header-brand:focus { color: #fff; }
+.hf-login-header-brand i { color: #39a9ff; font-size: 1.6rem; }
+.hf-login-page .hf-login-form-panel {
+  align-self: center; justify-self: center; width: min(100% - 2rem, 460px); min-height: 0;
+  margin: 1.25rem 0; padding: 2rem 2.25rem; border-radius: 15px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .22);
+}
+.hf-login-page .hf-login-form-inner { max-width: none; text-align: left; }
+.hf-login-card-logo {
+  display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto .8rem;
+  border-radius: 50%; color: #fff; background: var(--hf-primary); font-size: 1.55rem;
+}
+.hf-login-page .hf-login-heading, .hf-login-page .hf-login-heading + p { text-align: center; }
+.hf-login-page .alert { padding: .65rem .8rem; margin-bottom: .85rem; font-size: .875rem; }
+.hf-login-footer {
+  padding: .9rem 1rem 1.1rem; color: rgba(255, 255, 255, .82);
+  text-align: center; font-size: .82rem;
+}
+@media (max-width: 575.98px) {
+  .hf-login-page .hf-login-wrapper { align-items: initial; }
+  .hf-login-page .hf-login-form-panel {
+    width: min(100% - 1.5rem, 460px); min-height: 0; padding: 1.5rem 1.25rem;
+    align-items: center;
+  }
+  .hf-login-header { min-height: 60px; }
+  .hf-login-footer span { display: block; height: 0; overflow: hidden; }
+}
+
+/* Compact public registration entry and modal */
+.hf-register-body {
+  display: block; height: 100vh; min-height: 100vh; overflow: hidden;
+  background:
+    linear-gradient(rgba(4, 27, 55, .76), rgba(5, 40, 78, .82)),
+    url('../images/hydrofilt-landing-water.png') center / cover no-repeat fixed;
+}
+.hf-register-page {
+  width: 100%; height: 100vh; overflow: hidden; display: grid; place-items: center;
+  padding: 1.5rem; box-sizing: border-box;
+}
+.hf-register-landing { width: min(100%, 620px); }
+.hf-register-landing-content { text-align: center; color: #fff; }
+.hf-register-landing-content .hf-login-heading { color: #fff; font-size: clamp(1.7rem, 4vw, 2.2rem); }
+.hf-register-landing-content .text-muted { color: rgba(255, 255, 255, .82) !important; }
+.hf-register-landing-content > .text-center { color: #17283a; background: #fff; border-radius: 14px; padding: 2rem; }
+.hf-register-landing-content > .text-center .text-muted { color: var(--hf-text-muted) !important; }
+.hf-register-page-logo {
+  display: inline-flex; align-items: center; gap: .5rem; margin-bottom: 1.4rem;
+  color: #42b4ff; font-size: 1.45rem; font-weight: 800;
+}
+.hf-register-page-logo i { font-size: 1.65rem; }
+.hf-register-intro p { max-width: 480px; margin: .75rem auto 1.5rem; }
+.hf-register-intro-actions { display: flex; justify-content: center; gap: .75rem; }
+.hf-register-modal { display: none; position: fixed; inset: 0; z-index: 1200; padding: 1.25rem; }
+.hf-register-modal.is-open { display: flex; align-items: center; justify-content: center; }
+.hf-register-modal-backdrop { position: absolute; inset: 0; background: rgba(5, 30, 58, .7); }
+.hf-register-dialog {
+  position: relative; width: min(92vw, 900px); max-height: 90vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
+}
+.hf-register-modal-header {
+  display: flex; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.4rem;
+  border-bottom: 1px solid var(--hf-border);
+}
+.hf-register-modal-header h2 { margin: 0; color: var(--hf-primary-dark); font-size: 1.35rem; font-weight: 800; }
+.hf-register-modal-header p { margin: .2rem 0 0; color: var(--hf-text-muted); font-size: .85rem; }
+.hf-register-modal-brand { margin-bottom: .15rem; color: var(--hf-primary); font-size: .82rem; font-weight: 800; }
+.hf-register-close {
+  flex: 0 0 auto; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%;
+  background: #eef3f8; color: var(--hf-text);
+}
+.hf-register-modal-body { overflow: visible; padding: 1rem 1.25rem 1.15rem; }
+.hf-register-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.2rem; }
+.hf-register-form > .mb-3, .hf-register-form > .mb-4 { margin-bottom: 0 !important; }
+.hf-register-form .form-label { margin-bottom: .25rem; font-size: .875rem; }
+.hf-register-form .form-text { margin-top: .2rem; font-size: .75rem; line-height: 1.25; }
+.hf-register-form-actions {
+  grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .75rem;
+  margin-top: .3rem; padding-top: 1rem; border-top: 1px solid var(--hf-border);
+}
+.hf-modal-open { overflow: hidden; }
+.hf-register-embedded { background: transparent; }
+.hf-register-embedded .hf-register-page { display: none; }
+.hf-register-embedded.hf-register-success .hf-register-page { display: grid; background: #fff; }
+.hf-register-embedded .hf-register-modal { padding: 0; background: #fff; }
+.hf-register-embedded .hf-register-modal-backdrop { display: none; }
+.hf-register-embedded .hf-register-dialog {
+  width: 100%; max-width: none; max-height: 100vh; height: 100vh; border-radius: 0; box-shadow: none;
+}
+.hf-register-embedded .hf-register-modal-body { overflow-y: auto; }
+@media (max-width: 767.98px) {
+  .hf-register-modal { padding: .75rem; }
+  .hf-register-dialog { width: min(94vw, 900px); max-height: calc(100vh - 1.5rem); }
+  .hf-register-modal-body { overflow-y: auto; }
+  .hf-register-form { grid-template-columns: 1fr; }
+}
+@media (max-width: 575.98px) {
+  .hf-register-page { padding: 1rem; }
+  .hf-register-intro-actions { flex-direction: column; }
+  .hf-register-modal-header, .hf-register-modal-body { padding: 1rem; }
+  .hf-register-form-actions { flex-direction: column-reverse; }
+  .hf-register-form-actions .btn { width: 100%; }
+}
+
+/* =============================================================================
+   20. Filtration Control Page
+   ============================================================================= */
+.hf-filtration-panel {
+  background: var(--hf-surface); border-radius: var(--hf-radius-lg);
+  border: 1px solid var(--hf-border); box-shadow: var(--hf-shadow);
+  padding: 2rem; text-align: center;
+}
+.hf-filtration-icon { font-size: 5rem; margin-bottom: 1rem; }
+.hf-filtration-status-running {
+  color: var(--hf-ok); background: var(--hf-ok-bg);
+  border: 2px solid #A5D6A7; border-radius: var(--hf-radius);
+  padding: .75rem 2rem; font-size: 1.1rem; font-weight: 700;
+  display: inline-block; margin-bottom: 1.25rem;
+}
+.hf-filtration-status-off {
+  color: var(--hf-off); background: var(--hf-off-bg);
+  border: 2px solid #B0BEC5; border-radius: var(--hf-radius);
+  padding: .75rem 2rem; font-size: 1.1rem; font-weight: 700;
+  display: inline-block; margin-bottom: 1.25rem;
+}
+.hf-filtration-status-error {
+  color: var(--hf-crit); background: var(--hf-crit-bg);
+  border: 2px solid #EF9A9A; border-radius: var(--hf-radius);
+  padding: .75rem 2rem; font-size: 1.1rem; font-weight: 700;
+  display: inline-block; margin-bottom: 1.25rem;
+}
+.hf-filtration-status-completed {
+  color: #1565C0; background: #E3F2FD;
+  border: 2px solid #90CAF9; border-radius: var(--hf-radius);
+  padding: .75rem 2rem; font-size: 1.1rem; font-weight: 700;
+  display: inline-block; margin-bottom: 1.25rem;
+}
+
+/* =============================================================================
+   21. Utility Classes
+   ============================================================================= */
+.text-primary-dark { color: var(--hf-primary-dark) !important; }
+.bg-primary-light  { background: var(--hf-accent-light) !important; }
+.fw-700 { font-weight: 700 !important; }
+.lh-1   { line-height: 1 !important; }
+.sensor-normal  { color: var(--hf-ok); }
+.sensor-alert   { color: var(--hf-crit); }
+.sensor-warning { color: var(--hf-warn); }
+.sensor-unknown { color: var(--hf-off); }
+
+/* Compact, single-source empty and offline states */
+.hf-primary-state {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  border-left: 4px solid var(--hf-off);
+}
+.hf-empty-state {
+  min-height: 130px;
+  padding: 1.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--hf-text-muted);
+  text-align: center;
+}
+.hf-table td.hf-empty-state {
+  display: table-cell;
+  height: 130px;
+  padding: 1.75rem 1rem;
+  vertical-align: middle;
+}
+.hf-quality-status--unknown {
+  color: var(--hf-off);
+  background: var(--hf-off-bg);
+  border: 1px solid #B0BEC5;
+}
+
+/* =============================================================================
+   22. Responsive / Mobile
+   ============================================================================= */
+@media (min-width: 992px) {
+  body.sidebar-collapsed .hf-sidebar { transform: translateX(-100%); }
+  body.sidebar-collapsed .hf-main { margin-left: 0; }
+  body.sidebar-collapsed .hf-main .hf-content-inner { max-width: none; }
+}
+@media (max-width: 991.98px) {
+  .hf-sidebar { transform: translateX(-100%); z-index: 1045; }
+  .hf-sidebar--open { transform: translateX(0); }
+  .hf-main { margin-left: 0; }
+  .hf-sidebar--open::after {
+    content: ''; position: fixed; inset: 0;
+    background: rgba(0,0,0,.4); z-index: -1;
+  }
+}
+@media (max-width: 767.98px) {
+  .hf-content-inner { padding: 1rem; }
+  .hf-page-title    { font-size: 1.1rem; }
+  .hf-sensor-value  { font-size: 1.6rem; }
+  .hf-login-form-panel { width: 100%; padding: 1.5rem; }
+  .hf-error-card    { padding: 2rem 1.25rem; }
+}
+@media (max-width: 575.98px) {
+  .hf-login-brand { display: none; }
+  .hf-login-wrapper { align-items: flex-start; }
+  .hf-login-form-panel { padding: 2rem 1.25rem; min-height: 100vh; align-items: flex-start; padding-top: 2.5rem; }
+}
