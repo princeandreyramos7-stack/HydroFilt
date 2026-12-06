@@ -207,6 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link href="<?= asset('vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/app.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/app.css') ?>" rel="stylesheet">
+<link href="<?= asset('css/sjqibms-theme.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/sjqibms-theme.css') ?>" rel="stylesheet">
 </head>
 <body class="hf-login-body hf-register-body<?= $embedded ? ' hf-register-embedded' : '' ?><?= $success ? ' hf-register-success' : '' ?>">
 <main class="hf-register-page">

@@ -99,6 +99,7 @@ header('Pragma: no-cache');
             .hero-actions .button { width: min(100%, 17rem); }
         }
     </style>
+    <link href="<?= asset('css/sjqibms-theme.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/sjqibms-theme.css') ?>" rel="stylesheet">
 </head>
 <body>
 <div class="landing">

@@ -14,6 +14,23 @@ requireLogin();
 $pdo = getDB();
 $canControl = hasPermission('control_filtration');
 
+// A command the ESP32 fetched but never confirmed (e.g. Wi-Fi dropped during the
+// request) would otherwise stay "sent" forever and keep the controls locked.
+// The ESP32 normally confirms within a few seconds, so fail it after 45 s.
+// The real pump state still comes from the ESP32's sensor readings.
+try {
+    $pdo->exec(
+        "UPDATE filtration_commands
+            SET status = 'failed',
+                executed_at = NOW(),
+                result_note = 'No confirmation from ESP32 within 45 seconds (connection interrupted). Please try again.'
+          WHERE status = 'sent'
+            AND sent_at IS NOT NULL
+            AND sent_at < NOW() - INTERVAL 45 SECOND"
+    );
+} catch (PDOException) {
+}
+
 if (get('ajax') === 'command_status') {
     header('Content-Type: application/json; charset=utf-8');
     $commandId = (int)get('command_id');

@@ -50,6 +50,7 @@ function isNavActive(string $itemUrl): bool
     <link href="<?= asset('vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>"
           rel="stylesheet">
     <link href="<?= asset('css/app.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/app.css') ?>" rel="stylesheet">
+<link href="<?= asset('css/sjqibms-theme.css') ?>?v=<?= filemtime(__DIR__ . '/assets/css/sjqibms-theme.css') ?>" rel="stylesheet">
 </head>
 <body>
 
