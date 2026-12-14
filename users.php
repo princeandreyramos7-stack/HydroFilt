@@ -35,6 +35,26 @@ $approvalRoles = $pdo->query(
      ORDER BY id'
 )->fetchAll();
 
+// -- Archive support: add users.archived_at automatically if this database
+// does not have it yet (e.g. the live server's copy of the database).
+$hasArchive = false;
+try {
+    $pdo->query('SELECT archived_at FROM users LIMIT 0');
+    $hasArchive = true;
+} catch (PDOException $e) {
+    if ($e->getCode() !== '42S22') {
+        throw $e;
+    }
+    try {
+        $pdo->exec('ALTER TABLE users
+            ADD COLUMN archived_at TIMESTAMP NULL DEFAULT NULL AFTER account_status,
+            ADD KEY idx_users_archived_at (archived_at)');
+        $hasArchive = true;
+    } catch (PDOException) {
+        // No ALTER privilege: archive actions stay hidden; everything else works.
+    }
+}
+
 function userRoleLabel(string $roleName, string $fallback): string
 {
     return match ($roleName) {
@@ -137,11 +157,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             logDeactivateUser($currentId, $adminName, $targetUser['username']);
             setFlash('success', "'{$targetUser['username']}' deactivated.");
         } else {
-            $pdo->prepare('UPDATE users SET is_active = 1 WHERE id = :id')->execute([':id' => $targetId]);
+            $activateSql = 'UPDATE users SET is_active = 1 WHERE id = :id'
+                . ($hasArchive ? ' AND archived_at IS NULL' : '');
+            $activate = $pdo->prepare($activateSql);
+            $activate->execute([':id' => $targetId]);
+            if ($activate->rowCount() === 0) {
+                setFlash('error', "'{$targetUser['username']}' is archived. Restore the account first.");
+                redirect('admin/users.php');
+            }
             logActivateUser($currentId, $adminName, $targetUser['username']);
             setFlash('success', "'{$targetUser['username']}' re-activated.");
         }
         redirect('admin/users.php');
+    }
+
+    // ── Archive / Restore / Delete ────────────────────────────────────────
+    if (in_array($action, ['archive', 'restore', 'delete'], true)) {
+        $targetId = (int)post('target_user_id');
+        $returnStatus = in_array(post('return_status'), ['all', 'active', 'inactive', 'archived'], true)
+            ? post('return_status') : 'all';
+        $returnTo = 'admin/users.php' . ($returnStatus !== 'all' ? '?status=' . $returnStatus : '');
+
+        if (!$hasArchive && $action !== 'delete') {
+            setFlash('error', 'Archiving is not available on this database.'); redirect($returnTo);
+        }
+        if ($targetId <= 0) {
+            setFlash('error', 'Invalid user ID.'); redirect($returnTo);
+        }
+        if ($targetId === $currentId) {
+            setFlash('error', 'You cannot ' . $action . ' your own account.'); redirect($returnTo);
+        }
+
+        $uRow = $pdo->prepare('SELECT id, username, full_name, is_active, role_id'
+            . ($hasArchive ? ', archived_at' : ', NULL AS archived_at')
+            . ' FROM users WHERE id = :id');
+        $uRow->execute([':id' => $targetId]);
+        $targetUser = $uRow->fetch();
+        if (!$targetUser) {
+            setFlash('error', 'User not found.'); redirect($returnTo);
+        }
+        $username = $targetUser['username'];
+
+        // Never remove the last active Administrator.
+        if ($action !== 'restore' && (int)$targetUser['role_id'] === 1 && (bool)$targetUser['is_active']) {
+            $cnt = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE role_id = 1 AND is_active = 1')->fetchColumn();
+            if ($cnt <= 1) {
+                setFlash('error', 'Cannot ' . $action . ' the last active Administrator.'); redirect($returnTo);
+            }
+        }
+
+        if ($action === 'archive') {
+            if ($targetUser['archived_at'] !== null) {
+                setFlash('error', "'{$username}' is already archived."); redirect($returnTo);
+            }
+            $pdo->prepare('UPDATE users SET is_active = 0, archived_at = NOW() WHERE id = :id')
+                ->execute([':id' => $targetId]);
+            logActivity($currentId, 'ARCHIVE_USER', "{$adminName} archived user '{$username}'.");
+            setFlash('success', "'{$username}' archived. The account can no longer sign in. View it under Status → Archived.");
+            redirect($returnTo);
+        }
+
+        if ($action === 'restore') {
+            $pdo->prepare('UPDATE users SET archived_at = NULL WHERE id = :id')
+                ->execute([':id' => $targetId]);
+            logActivity($currentId, 'RESTORE_USER', "{$adminName} restored archived user '{$username}'.");
+            setFlash('success', "'{$username}' restored as Inactive. Click Activate to let them sign in again.");
+            redirect($returnTo);
+        }
+
+        // Delete permanently. Records this user created (logs, commands, alerts)
+        // are kept; their user link becomes empty (ON DELETE SET NULL).
+        try {
+            $pdo->beginTransaction();
+            // Registration codes block deletion (ON DELETE RESTRICT): hand them to the acting admin.
+            $pdo->prepare('UPDATE user_invitations SET invited_by = :me WHERE invited_by = :id')
+                ->execute([':me' => $currentId, ':id' => $targetId]);
+            $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $targetId]);
+            $pdo->commit();
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('User delete failed: ' . $e->getMessage());
+            setFlash('error', "'{$username}' could not be deleted. Archive the account instead.");
+            redirect($returnTo);
+        }
+        logActivity($currentId, 'DELETE_USER', "{$adminName} permanently deleted user '{$username}' ({$targetUser['full_name']}).");
+        setFlash('success', "'{$username}' permanently deleted.");
+        redirect($returnTo);
     }
 
     // ── Approve pending registration ──────────────────────────────────────
@@ -361,11 +462,23 @@ if ($filterRole > 0) {
     $where[]             = 'u.role_id = :role_id';
     $params[':role_id'] = $filterRole;
 }
-if ($filterStatus === 'active') {
-    $where[] = 'u.is_active = 1';
-} elseif ($filterStatus === 'inactive') {
-    $where[] = 'u.is_active = 0';
+if (!in_array($filterStatus, ['all', 'active', 'inactive', 'archived'], true)) {
+    $filterStatus = 'all';
 }
+if ($filterStatus === 'archived') {
+    $where[] = $hasArchive ? 'u.archived_at IS NOT NULL' : '0=1';
+} else {
+    // Archived accounts only appear under Status → Archived.
+    if ($hasArchive) $where[] = 'u.archived_at IS NULL';
+    if ($filterStatus === 'active') {
+        $where[] = 'u.is_active = 1';
+    } elseif ($filterStatus === 'inactive') {
+        $where[] = 'u.is_active = 0';
+    }
+}
+$archivedCount = $hasArchive
+    ? (int)$pdo->query('SELECT COUNT(*) FROM users WHERE archived_at IS NOT NULL')->fetchColumn()
+    : 0;
 
 $whereSql  = implode(' AND ', $where);
 $cntStmt = $pdo->prepare("SELECT COUNT(*) FROM users u WHERE {$whereSql}");
@@ -380,6 +493,7 @@ $listStmt = $pdo->prepare("
            u.is_active,
            " . ($hasAccountStatus ? 'u.account_status,' : '"active" AS account_status,') . "
            u.last_login_at, u.created_at,
+           " . ($hasArchive ? 'u.archived_at,' : 'NULL AS archived_at,') . "
            r.display_name AS role_display, r.name AS role_name
     FROM   users u
     JOIN   roles r ON u.role_id = r.id
@@ -519,6 +633,9 @@ include __DIR__ . '/includes/header.php';
                     <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>>All statuses</option>
                     <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Active</option>
                     <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                    <?php if ($hasArchive): ?>
+                        <option value="archived" <?= $filterStatus === 'archived' ? 'selected' : '' ?>>Archived (<?= $archivedCount ?>)</option>
+                    <?php endif; ?>
                 </select>
             </div>
             <div class="col-12 col-md-auto d-flex gap-2">
@@ -562,7 +679,9 @@ include __DIR__ . '/includes/header.php';
                         </td>
                         <td><span class="badge hf-role-badge"><?= e(userRoleLabel($u['role_name'], $u['role_display'])) ?></span></td>
                         <td>
-                            <?php if ((bool)$u['is_active']): ?>
+                            <?php if ($u['archived_at'] !== null): ?>
+                                <span class="badge bg-dark" title="Archived <?= e(formatDate($u['archived_at'], 'M d, Y')) ?>">Archived</span>
+                            <?php elseif ((bool)$u['is_active']): ?>
                                 <span class="badge bg-success">Active</span>
                             <?php else: ?>
                                 <span class="badge bg-secondary">Inactive</span>
@@ -572,19 +691,59 @@ include __DIR__ . '/includes/header.php';
                         <td class="text-end">
                             <?php if ((int)$u['id'] === $currentId): ?>
                                 <span class="small text-muted">Current account</span>
-                            <?php else: ?>
-                                <form method="POST" action="<?= e(url('admin/users.php')) ?>" class="d-inline"
-                                      onsubmit="return confirm('<?= (bool)$u['is_active'] ? 'Deactivate' : 'Activate' ?> this user\'s access to HydroFilt?')">
-                                    <?= csrfField() ?>
-                                    <input type="hidden" name="target_user_id" value="<?= (int)$u['id'] ?>">
-                                    <?php if ((bool)$u['is_active']): ?>
-                                        <input type="hidden" name="action" value="deactivate">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                            <?php else:
+                                $uName = e($u['username']);
+                                $isArchived = $u['archived_at'] !== null;
+                            ?>
+                                <div class="hf-user-actions">
+                                    <?php if (!$isArchived): ?>
+                                        <form method="POST" action="<?= e(url('admin/users.php')) ?>"
+                                              onsubmit="return confirm('<?= (bool)$u['is_active'] ? 'Deactivate' : 'Activate' ?> this user\'s access to HydroFilt?')">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="target_user_id" value="<?= (int)$u['id'] ?>">
+                                            <?php if ((bool)$u['is_active']): ?>
+                                                <input type="hidden" name="action" value="deactivate">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                            <?php else: ?>
+                                                <input type="hidden" name="action" value="activate">
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                            <?php endif; ?>
+                                        </form>
+                                        <?php if ($hasArchive): ?>
+                                            <form method="POST" action="<?= e(url('admin/users.php')) ?>"
+                                                  onsubmit="return confirm('Archive @<?= $uName ?>?\n\nThe account will be hidden from the list and will not be able to sign in. You can restore it later under Status → Archived.')">
+                                                <?= csrfField() ?>
+                                                <input type="hidden" name="target_user_id" value="<?= (int)$u['id'] ?>">
+                                                <input type="hidden" name="return_status" value="<?= e($filterStatus) ?>">
+                                                <input type="hidden" name="action" value="archive">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Archive" aria-label="Archive @<?= $uName ?>">
+                                                    <i class="bi bi-archive"></i>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                     <?php else: ?>
-                                        <input type="hidden" name="action" value="activate">
-                                        <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                        <form method="POST" action="<?= e(url('admin/users.php')) ?>"
+                                              onsubmit="return confirm('Restore @<?= $uName ?>?\n\nThe account will return to the list as Inactive.')">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="target_user_id" value="<?= (int)$u['id'] ?>">
+                                            <input type="hidden" name="return_status" value="<?= e($filterStatus) ?>">
+                                            <input type="hidden" name="action" value="restore">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+                                            </button>
+                                        </form>
                                     <?php endif; ?>
-                                </form>
+                                    <form method="POST" action="<?= e(url('admin/users.php')) ?>"
+                                          onsubmit="return confirm('PERMANENTLY DELETE @<?= $uName ?>?\n\nThis cannot be undone. Their past activity logs and records will remain but will no longer show their name.\n\nTip: use Archive instead if you may need this account again.')">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="target_user_id" value="<?= (int)$u['id'] ?>">
+                                        <input type="hidden" name="return_status" value="<?= e($filterStatus) ?>">
+                                        <input type="hidden" name="action" value="delete">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete permanently" aria-label="Delete @<?= $uName ?> permanently">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             <?php endif; ?>
                         </td>
                     </tr>

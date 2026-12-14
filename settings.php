@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Could not save thresholds. Please try again.';
     }
 }
-$pageTitle = 'Water Quality Settings';
+$pageTitle = 'Water Monitoring Settings';
 include __DIR__ . '/includes/header.php';
 ?>
 <div class="card hf-card">

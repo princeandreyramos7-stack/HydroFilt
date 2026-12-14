@@ -47,6 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['full_name'] = 'Full name is required.';
     } elseif (strlen($formData['full_name']) > 150) {
         $errors['full_name'] = 'Full name must be 150 characters or fewer.';
+    } elseif (!preg_match("/^\\p{L}[\\p{L}\\s.'\\-]*$/u", $formData['full_name'])) {
+        $errors['full_name'] = 'Full name may only contain letters, spaces, periods, hyphens, and apostrophes.';
     }
 
     if ($formData['username'] === '') {
@@ -244,11 +246,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="hf-register-dialog" role="document">
                         <div class="hf-register-modal-header">
                             <div>
-                                <div class="hf-register-modal-brand"><i class="bi bi-droplet-fill"></i> <?= e(APP_NAME) ?></div>
+                                <button type="button" class="hf-login-back hf-register-back" data-close-registration aria-label="Back to homepage">
+                                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                                    <span>Back</span>
+                                </button>
                                 <h2 id="registrationModalTitle">Registration Form</h2>
-                                <p>Fill out the form below to submit an account request.</p>
+                                <p>All fields are required. Your account will be activated once approved by the Administrator.</p>
                             </div>
-                            <button type="button" class="hf-register-close" data-close-registration aria-label="Close registration form"><i class="bi bi-x-lg"></i></button>
                         </div>
                         <div class="hf-register-modal-body">
                             <?php if (isset($errors['general'])): ?>
@@ -258,65 +262,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form method="POST" action="<?= e(url($embedded ? 'register.php?embedded=1' : 'register.php')) ?>" novalidate id="regForm" class="hf-register-form">
                     <?= csrfField() ?>
 
-                    <div class="mb-3">
-                        <label for="full_name" class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                    <h3 class="hf-register-section">Personal Information</h3>
+
+                    <div>
+                        <label for="full_name" class="form-label fw-semibold">Full Name</label>
                         <input type="text" class="form-control hf-input <?= isset($errors['full_name']) ? 'is-invalid' : '' ?>"
                                id="full_name" name="full_name" value="<?= e($formData['full_name']) ?>"
                                placeholder="e.g., Juan Dela Cruz" maxlength="150" required>
                         <?php if (isset($errors['full_name'])): ?><div class="invalid-feedback"><?= e($errors['full_name']) ?></div><?php endif; ?>
-                        <div class="form-text">Enter your complete name.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="username" class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control hf-input <?= isset($errors['username']) ? 'is-invalid' : '' ?>"
-                               id="username" name="username" value="<?= e($formData['username']) ?>"
-                               placeholder="e.g., juan_delacruz" maxlength="50"
-                               pattern="[a-zA-Z0-9_]{3,50}" autocomplete="username" required>
-                        <?php if (isset($errors['username'])): ?><div class="invalid-feedback"><?= e($errors['username']) ?></div><?php endif; ?>
-                        <div class="form-text">3–50 characters.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control hf-input <?= isset($errors['email']) ? 'is-invalid' : '' ?>"
-                               id="email" name="email" value="<?= e($formData['email']) ?>"
-                               placeholder="e.g., juan@email.com" maxlength="150" autocomplete="email" required>
-                        <?php if (isset($errors['email'])): ?><div class="invalid-feedback"><?= e($errors['email']) ?></div><?php endif; ?>
-                        <div class="form-text">Use an active email.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="contact_number" class="form-label fw-semibold">Contact Number <span class="text-danger">*</span></label>
+                    <div>
+                        <label for="contact_number" class="form-label fw-semibold">Contact Number</label>
                         <input type="text" class="form-control hf-input <?= isset($errors['contact_number']) ? 'is-invalid' : '' ?>"
                                id="contact_number" name="contact_number" value="<?= e($formData['contact_number']) ?>"
                                placeholder="e.g., 09171234567" minlength="11" maxlength="11"
                                inputmode="numeric" pattern="[0-9]{11}" autocomplete="tel" required>
                         <div class="invalid-feedback" id="contactNumberFeedback"><?= isset($errors['contact_number']) ? e($errors['contact_number']) : 'Enter exactly 11 digits.' ?></div>
-                        <div class="form-text">11-digit Philippine mobile number.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="designation" class="form-label fw-semibold">Position / Designation <span class="text-danger">*</span></label>
+                    <div>
+                        <label for="email" class="form-label fw-semibold">Email Address</label>
+                        <input type="email" class="form-control hf-input <?= isset($errors['email']) ? 'is-invalid' : '' ?>"
+                               id="email" name="email" value="<?= e($formData['email']) ?>"
+                               placeholder="e.g., juan@email.com" maxlength="150" autocomplete="email" required>
+                        <?php if (isset($errors['email'])): ?><div class="invalid-feedback"><?= e($errors['email']) ?></div><?php endif; ?>
+                    </div>
+
+                    <div>
+                        <label for="designation" class="form-label fw-semibold">Position / Designation</label>
                         <input type="text" class="form-control hf-input <?= isset($errors['designation']) ? 'is-invalid' : '' ?>"
                                id="designation" name="designation" value="<?= e($formData['designation']) ?>"
-                               placeholder="e.g., Barangay Kagawad or Barangay Health Worker"
+                               placeholder="e.g., Barangay Kagawad"
                                maxlength="100" required>
                         <?php if (isset($errors['designation'])): ?><div class="invalid-feedback"><?= e($errors['designation']) ?></div><?php endif; ?>
-                        <div class="form-text">Your position in Barangay San Jose.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="registration_code" class="form-label fw-semibold">Registration Code <span class="text-danger">*</span></label>
+                    <h3 class="hf-register-section">Account Details</h3>
+
+                    <div>
+                        <label for="username" class="form-label fw-semibold">Username</label>
+                        <input type="text" class="form-control hf-input <?= isset($errors['username']) ? 'is-invalid' : '' ?>"
+                               id="username" name="username" value="<?= e($formData['username']) ?>"
+                               placeholder="e.g., juan_delacruz" maxlength="50"
+                               pattern="[a-zA-Z0-9_]{3,50}" autocomplete="username" required>
+                        <?php if (isset($errors['username'])): ?><div class="invalid-feedback"><?= e($errors['username']) ?></div><?php endif; ?>
+                    </div>
+
+                    <div>
+                        <label for="registration_code" class="form-label fw-semibold">Registration Code</label>
                         <input type="text" class="form-control hf-input <?= isset($errors['registration_code']) ? 'is-invalid' : '' ?>"
                                id="registration_code" name="registration_code" maxlength="128"
-                               placeholder="Enter registration code" autocomplete="off" spellcheck="false" required>
+                               placeholder="Code from the Administrator" autocomplete="off" spellcheck="false" required>
                         <?php if (isset($errors['registration_code'])): ?><div class="invalid-feedback"><?= e($errors['registration_code']) ?></div><?php endif; ?>
-                        <div class="form-text">Code provided by the Administrator.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+                    <div>
+                        <label for="password" class="form-label fw-semibold">Password</label>
                         <div class="input-group">
                             <input type="password" class="form-control hf-input <?= isset($errors['password']) ? 'is-invalid' : '' ?>"
                                    id="password" name="password" placeholder="Enter password"
@@ -324,19 +326,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <button type="button" class="btn btn-outline-secondary" id="togglePwd" aria-label="Show or hide password"><i class="bi bi-eye" id="togglePwdIcon"></i></button>
                             <?php if (isset($errors['password'])): ?><div class="invalid-feedback"><?= e($errors['password']) ?></div><?php endif; ?>
                         </div>
-                        <div class="form-text">Min. 8 characters with upper/lowercase, number, symbol.</div>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="password_confirm" class="form-label fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+                    <div>
+                        <label for="password_confirm" class="form-label fw-semibold">Confirm Password</label>
                         <input type="password" class="form-control hf-input <?= isset($errors['password_confirm']) ? 'is-invalid' : '' ?>"
                                id="password_confirm" name="password_confirm" placeholder="Re-enter password" autocomplete="new-password" required>
                         <?php if (isset($errors['password_confirm'])): ?><div class="invalid-feedback"><?= e($errors['password_confirm']) ?></div><?php endif; ?>
-                        <div class="form-text">Re-enter your password.</div>
                     </div>
 
+                    <p class="hf-register-hint"><i class="bi bi-info-circle" aria-hidden="true"></i> Password must be at least 8 characters with uppercase, lowercase, number, and symbol.</p>
+
                     <div class="hf-register-form-actions">
-                        <button type="button" class="btn btn-outline-secondary" data-close-registration>Cancel</button>
                         <button type="submit" class="btn hf-btn-primary" id="regBtn"><i class="bi bi-send me-2"></i>Submit Account Request</button>
                     </div>
                 </form>
@@ -380,19 +381,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     });
     if (modal && modal.dataset.autoOpen === 'true') openModal();
 
+    // Remove characters that are not allowed as the user types or pastes,
+    // keeping the cursor in place.
+    function keepOnly(input, disallowed, maxLength) {
+        var before = input.value;
+        var cursor = input.selectionStart;
+        var cleaned = before.replace(disallowed, '');
+        if (maxLength) cleaned = cleaned.slice(0, maxLength);
+        if (cleaned === before) return;
+        var removedBeforeCursor = before.slice(0, cursor).length - before.slice(0, cursor).replace(disallowed, '').length;
+        input.value = cleaned;
+        var pos = Math.min(Math.max(cursor - removedBeforeCursor, 0), cleaned.length);
+        try { input.setSelectionRange(pos, pos); } catch (e) {}
+    }
+
+    // Full Name: letters (including ñ and accents), spaces, period, hyphen, apostrophe only.
+    var fullName = document.getElementById('full_name');
+    if (fullName) {
+        fullName.addEventListener('input', function () {
+            keepOnly(fullName, /[^\p{L}\s.'\-]/gu);
+            if (fullName.value.trim() !== '') fullName.classList.remove('is-invalid');
+        });
+    }
+
+    // Contact Number: digits only, maximum of 11.
     var contact = document.getElementById('contact_number');
     var contactFeedback = document.getElementById('contactNumberFeedback');
     if (contact) {
-        contact.addEventListener('input', function () {
+        function checkContact(showError) {
             var isValid = /^[0-9]{11}$/.test(contact.value);
             var hasValue = contact.value.length > 0;
-            contact.classList.toggle('is-invalid', hasValue && !isValid);
+            var invalid = showError && hasValue && !isValid;
+            contact.classList.toggle('is-invalid', invalid);
             contact.classList.toggle('is-valid', isValid);
-            contact.setAttribute('aria-invalid', hasValue && !isValid ? 'true' : 'false');
-            if (contactFeedback && hasValue && !isValid) {
-                contactFeedback.textContent = 'Enter exactly 11 digits.';
-            }
+            contact.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+            if (contactFeedback && invalid) contactFeedback.textContent = 'Enter exactly 11 digits.';
+        }
+        contact.addEventListener('input', function () {
+            keepOnly(contact, /[^0-9]/g, 11);
+            checkContact(contact.classList.contains('is-invalid'));
         });
+        contact.addEventListener('blur', function () { checkContact(true); });
     }
 
     var button = document.getElementById('togglePwd');

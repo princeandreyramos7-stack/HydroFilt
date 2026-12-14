@@ -122,13 +122,15 @@ function activityActionLabel(string $action): string {
         'REGISTER_REQUEST' => 'Registration Request',
         'REGISTRATION_CODE_CREATE' => 'Create Registration Code',
         'UPDATE_TDS_CONFIGURATION' => 'Update TDS Settings',
-        'UPDATE_THRESHOLDS' => 'Update Water Quality Settings',
+        'UPDATE_THRESHOLDS' => 'Update Water Monitoring Settings',
+        'LOGIN_LOCKED' => 'Login Locked (Too Many Attempts)',
         default => ucwords(strtolower(str_replace('_', ' ', $action))),
     };
 }
 
 // ── Action badge colour ───────────────────────────────────────────────────
 function actionBadgeClass(string $action): string {
+    if ($action === 'LOGIN_LOCKED')        return 'bg-danger';
     if (str_contains($action, 'LOGIN'))       return 'bg-primary';
     if (str_contains($action, 'LOGOUT'))      return 'bg-secondary';
     if (str_contains($action, 'CREATE'))      return 'bg-success';

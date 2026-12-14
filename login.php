@@ -18,6 +18,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/login_throttle.php';
 
 // Do not allow authenticated form state to be restored from the browser cache.
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -42,8 +43,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = sanitizeString(post('username'));
     $password = post('password');   // Do NOT sanitise password – verify raw value
 
-    // 3. Attempt authentication
-    $result = attemptLogin($username, $password);
+    // 3. Stop password guessing: refuse while this account or IP is locked
+    $throttlePdo = getDB();
+    $clientIp    = getClientIp();
+    $lockedFor   = $username !== '' ? loginLockedSeconds($throttlePdo, $username, $clientIp) : 0;
+
+    if ($lockedFor > 0) {
+        $result = ['success' => false, 'error' => loginLockMessage($lockedFor)];
+    } else {
+        // 4. Attempt authentication
+        $result = attemptLogin($username, $password);
+
+        if (!$result['success'] && !empty($result['bad_credentials']) && $username !== '' && $password !== '') {
+            recordLoginFailure($throttlePdo, $username, $clientIp);
+            $lockedFor = loginLockedSeconds($throttlePdo, $username, $clientIp);
+            if ($lockedFor > 0) {
+                logActivity(null, 'LOGIN_LOCKED',
+                    'Login locked for ' . LOGIN_LOCK_MINUTES . ' minutes after repeated failed attempts for "'
+                    . loginThrottleKey($username) . '".', $clientIp);
+                $result['error'] = loginLockMessage($lockedFor);
+            } else {
+                $left = loginAttemptsLeft($throttlePdo, $username);
+                if ($left <= 2) {
+                    $result['error'] .= ' You have ' . $left . ' attempt' . ($left === 1 ? '' : 's')
+                        . ' left before login is locked for ' . LOGIN_LOCK_MINUTES . ' minutes.';
+                }
+            }
+        } elseif ($result['success']) {
+            clearLoginFailures($throttlePdo, [$username, $result['user']['username'], $result['user']['email']]);
+        }
+    }
 
     if ($result['success']) {
         // 4. Store user data in session (regenerates session ID inside)
@@ -78,6 +107,11 @@ $infoMessage = match ($reason) {
     'logout'  => 'You have been logged out successfully.',
     default   => '',
 };
+// Set when an Administrator deactivated, archived or deleted this account mid-session.
+if (!empty($_SESSION['login_notice'])) {
+    $infoMessage = (string)$_SESSION['login_notice'];
+    unset($_SESSION['login_notice']);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -115,6 +149,12 @@ $infoMessage = match ($reason) {
     <!-- Right panel – login form -->
     <div class="hf-login-form-panel">
         <div class="hf-login-form-inner">
+
+            <!-- Back to homepage -->
+            <a href="<?= e(url('index.php')) ?>" class="hf-login-back" aria-label="Back to homepage">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Back</span>
+            </a>
 
             <!-- Mobile logo (shown only on small screens) -->
             <div class="hf-login-card-logo" aria-hidden="true">

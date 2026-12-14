@@ -263,7 +263,7 @@ function isNavActive(string $itemUrl): bool
             <?php if (hasRole(ROLE_ADMIN) && hasPermission('manage_settings')): ?>
             <li>
                 <a href="<?= url('admin/settings.php') ?>" class="hf-nav-link <?= $currentRel === 'admin/settings.php' ? 'active' : '' ?>">
-                    <i class="bi bi-gear hf-nav-icon"></i><span>Water Quality Settings</span>
+                    <i class="bi bi-gear hf-nav-icon"></i><span>Water Monitoring Settings</span>
                 </a>
             </li>
             <?php endif; ?>

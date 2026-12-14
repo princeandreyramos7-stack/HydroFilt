@@ -11,7 +11,7 @@ header('Pragma: no-cache');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="HydroFilt Water Quality Monitoring and Filtration System for Barangay San Jose, Quirino, Isabela.">
-    <title><?= e(APP_NAME) ?> — Water Quality Monitoring and Filtration System</title>
+    <title><?= e(APP_NAME) ?> — Water Monitoring and Filtration System</title>
     <link href="<?= asset('vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <style>
         :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -108,15 +108,11 @@ header('Pragma: no-cache');
             <span class="brand-mark"><i class="bi bi-droplet-fill" aria-hidden="true"></i></span>
             <span>HydroFilt</span>
         </a>
-        <nav class="header-actions" aria-label="Account access">
-            <a class="button button-outline" href="<?= e(url('login.php')) ?>">Login</a>
-            <button class="button button-primary" type="button" data-open-registration>Register</button>
-        </nav>
     </header>
 
     <main class="hero">
         <h1>HydroFilt</h1>
-        <p>Water Quality Monitoring and Filtration System</p>
+        <p>Water Monitoring and Filtration System</p>
         <div class="hero-actions">
             <a class="button button-primary" href="<?= e(url('login.php')) ?>">Login</a>
             <button class="button button-outline" type="button" data-open-registration>Register</button>
@@ -161,12 +157,35 @@ header('Pragma: no-cache');
     window.addEventListener('message', function (event) {
         if (event.origin === window.location.origin && event.data === 'close-hydrofilt-registration') closeRegistration();
     });
+    // Fit the popup to the form so there is no empty space below it.
+    var resizeObserver = null;
+    function fitFrame() {
+        try {
+            var doc = frame.contentDocument;
+            var header = doc && doc.querySelector('.hf-register-modal-header');
+            var body = doc && doc.querySelector('.hf-register-modal-body');
+            if (!header || !body || !doc.querySelector('.hf-register-modal.is-open')) { frame.style.height = ''; return; }
+            var maxHeight = Math.floor(window.innerHeight * 0.88);
+            frame.style.height = Math.min(header.offsetHeight + body.scrollHeight, maxHeight) + 'px';
+        } catch (error) {
+            frame.style.height = '';
+        }
+    }
+    window.addEventListener('resize', fitFrame);
     frame.addEventListener('load', function () {
         try {
             var frameUrl = new URL(frame.contentWindow.location.href);
             if (frameUrl.origin === window.location.origin && !frameUrl.pathname.endsWith('/register.php')) {
                 window.location.href = frameUrl.href;
+                return;
             }
+            if (resizeObserver) resizeObserver.disconnect();
+            var form = frame.contentDocument && frame.contentDocument.querySelector('.hf-register-modal-body');
+            if (form && 'ResizeObserver' in window) {
+                resizeObserver = new ResizeObserver(fitFrame);
+                Array.prototype.forEach.call(form.children, function (child) { resizeObserver.observe(child); });
+            }
+            fitFrame();
         } catch (error) {
             // Ignore the iframe's initial blank document.
         }

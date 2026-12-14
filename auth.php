@@ -144,7 +144,7 @@ function attemptLogin(string $identifier, string $password): array
     $genericError = 'Invalid username/email or password.';
 
     if (empty($identifier) || empty($password)) {
-        return ['success' => false, 'error' => $genericError];
+        return ['success' => false, 'error' => $genericError, 'bad_credentials' => true];
     }
 
     $pdo = getDB();
@@ -174,12 +174,12 @@ function attemptLogin(string $identifier, string $password): array
 
     // User not found – return generic error (same message as wrong password)
     if (!$user) {
-        return ['success' => false, 'error' => $genericError];
+        return ['success' => false, 'error' => $genericError, 'bad_credentials' => true];
     }
 
     // Verify password
     if (!password_verify($password, $user['password_hash'])) {
-        return ['success' => false, 'error' => $genericError];
+        return ['success' => false, 'error' => $genericError, 'bad_credentials' => true];
     }
 
     // Check account_status if the column exists (added by migration_invitations.sql).
@@ -310,3 +310,80 @@ function verifyPassword(string $plaintext, string $hash): bool
 {
     return password_verify($plaintext, $hash);
 }
+
+// ===========================================================================
+// LIVE ACCOUNT CHECK (every request)
+// ===========================================================================
+
+/**
+ * Re-check the logged-in account against the database on every request, so
+ * changes made by an Administrator apply immediately instead of at next login:
+ *   - deactivated, archived, deleted, pending or rejected → signed out now
+ *   - role or permissions changed → new access applies on the next page
+ *   - name/username changed → shown immediately
+ */
+function revalidateSessionUser(): void
+{
+    if (empty($_SESSION['logged_in']) || empty($_SESSION['user_id'])) {
+        return;
+    }
+
+    try {
+        $pdo = getDB();
+        $user = null;
+        // Newest schema first; fall back if optional columns are missing.
+        $queries = [
+            'SELECT u.id, u.username, u.full_name, u.role_id, u.is_active, u.account_status,
+                    u.archived_at, r.name AS role_name
+             FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = :id LIMIT 1',
+            'SELECT u.id, u.username, u.full_name, u.role_id, u.is_active, u.account_status,
+                    NULL AS archived_at, r.name AS role_name
+             FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = :id LIMIT 1',
+            'SELECT u.id, u.username, u.full_name, u.role_id, u.is_active, "active" AS account_status,
+                    NULL AS archived_at, r.name AS role_name
+             FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = :id LIMIT 1',
+        ];
+        foreach ($queries as $sql) {
+            try {
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute([':id' => (int)$_SESSION['user_id']]);
+                $user = $stmt->fetch() ?: false;
+                break;
+            } catch (PDOException $e) {
+                if ($e->getCode() !== '42S22') throw $e; // only "unknown column" falls through
+            }
+        }
+    } catch (Throwable $e) {
+        // Database unreachable: keep the session; pages will show their own DB error.
+        error_log('[HydroFilt] Session revalidation skipped: ' . $e->getMessage());
+        return;
+    }
+
+    $allowed = $user
+        && (bool)$user['is_active']
+        && ($user['account_status'] ?? 'active') === 'active'
+        && $user['archived_at'] === null;
+
+    if (!$allowed) {
+        destroySession();
+        // Fresh session so the login page can show why and keep a CSRF token.
+        session_id('');
+        session_start();
+        $_SESSION['last_activity'] = time();
+        $_SESSION['last_regenerated'] = time();
+        $_SESSION['login_notice'] = 'Your account access has been changed by the administrator. Please contact the administrator if you need help.';
+        return;
+    }
+
+    $roleChanged = (int)$user['role_id'] !== (int)($_SESSION['role_id'] ?? 0);
+    $_SESSION['username']    = $user['username'];
+    $_SESSION['full_name']   = $user['full_name'];
+    $_SESSION['role_id']     = (int)$user['role_id'];
+    $_SESSION['role_name']   = $user['role_name'];
+    $_SESSION['permissions'] = loadPermissionsForRole((int)$user['role_id']);
+    if ($roleChanged) {
+        regenerateSession(); // privilege change
+    }
+}
+
+revalidateSessionUser();
