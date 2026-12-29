@@ -25,5 +25,5 @@ return [
     'DB_PORT'  => '3306',
     'DB_NAME'  => 'u988863428_hydrofilt',
     'DB_USER'  => 'u988863428_hydrofilt',
-    'DB_PASS'  => '@Hydrofilt1',
+    'DB_PASS'  => '+2jJDdyhcBTT',
 ];

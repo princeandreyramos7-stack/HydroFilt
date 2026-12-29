@@ -42,7 +42,7 @@ $credentials = [
     'port' => '3306',
     'dbname' => 'u988863428_hydrofilt',
     'user' => 'u988863428_hydrofilt',
-    'pass' => '@Hydrofilt1',
+    'pass' => '+2jJDdyhcBTT',
 ];
 
 echo "<div class='box'>";
