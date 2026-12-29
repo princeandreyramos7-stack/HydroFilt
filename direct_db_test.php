@@ -40,9 +40,9 @@ ini_set('display_startup_errors', '1');
 $credentials = [
     'host' => 'srv1040.hstgr.io',
     'port' => '3306',
-    'dbname' => 'u988863428_hydrofilt_db',
-    'user' => 'u988863428_hydrofilt_name',
-    'pass' => '@Hydrofit1',
+    'dbname' => 'u988863428_hydrofilt',
+    'user' => 'u988863428_hydrofilt',
+    'pass' => '@Hydrofilt1',
 ];
 
 echo "<div class='box'>";

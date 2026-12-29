@@ -23,7 +23,7 @@ return [
     // For local XAMPP use: host 127.0.0.1, name hydrofilt_db, user root, empty password.
     'DB_HOST'  => 'srv1040.hstgr.io',
     'DB_PORT'  => '3306',
-    'DB_NAME'  => 'u988863428_hydrofilt_db',
-    'DB_USER'  => 'u988863428_hydrofilt_name',
-    'DB_PASS'  => '@Hydrofit1',
+    'DB_NAME'  => 'u988863428_hydrofilt',
+    'DB_USER'  => 'u988863428_hydrofilt',
+    'DB_PASS'  => '@Hydrofilt1',
 ];
