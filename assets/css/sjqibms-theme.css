@@ -1,0 +1,87 @@
+/* =============================================================================
+   SJQIBMS theme for HydroFilt (colors and fonts only)
+   Loaded AFTER app.css. Makes HydroFilt use the same green colors and fonts as
+   SJQIBMS. Layout, pages, login logic and APIs are not changed.
+   To go back to the original blue theme, remove the <link> to this file.
+   ============================================================================= */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+:root {
+  /* HydroFilt colors -> SJQIBMS colors */
+  --hf-primary:        #246b55;
+  --hf-primary-dark:   #153f35;
+  --hf-primary-light:  #2f7d65;
+  --hf-accent:         #3f9a7b;
+  --hf-accent-light:   #e5f1eb;
+  --hf-bg:             #f5f8f6;
+  --hf-surface:        #ffffff;
+  --hf-border:         #dfe9e3;
+  --hf-text:           #153f35;
+  --hf-text-muted:     #647b72;
+  --hf-sidebar-bg:     #153f35;
+  --hf-sidebar-text:   #c2ded1;
+  --hf-sidebar-active: #246b55;
+  --hf-shadow:         0 12px 32px rgba(21, 63, 53, .08);
+
+  /* Bootstrap colors (buttons, links, badges, focus rings) */
+  --bs-primary:          #246b55;
+  --bs-primary-rgb:      36, 107, 85;
+  --bs-link-color:       #246b55;
+  --bs-link-color-rgb:   36, 107, 85;
+  --bs-link-hover-color: #153f35;
+  --bs-link-hover-color-rgb: 21, 63, 53;
+  --bs-body-font-family: 'DM Sans', sans-serif;
+  --bs-body-color:       #153f35;
+  --bs-body-bg:          #f5f8f6;
+}
+
+body { font-family: 'DM Sans', sans-serif; }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: 'Space Grotesk', sans-serif; }
+
+/* Bootstrap buttons */
+.btn-primary {
+  --bs-btn-bg: #246b55; --bs-btn-border-color: #246b55;
+  --bs-btn-hover-bg: #1d5a47; --bs-btn-hover-border-color: #1d5a47;
+  --bs-btn-active-bg: #153f35; --bs-btn-active-border-color: #153f35;
+  --bs-btn-disabled-bg: #246b55; --bs-btn-disabled-border-color: #246b55;
+  --bs-btn-focus-shadow-rgb: 36, 107, 85;
+}
+.btn-outline-primary {
+  --bs-btn-color: #246b55; --bs-btn-border-color: #246b55;
+  --bs-btn-hover-bg: #246b55; --bs-btn-hover-border-color: #246b55;
+  --bs-btn-active-bg: #153f35; --bs-btn-active-border-color: #153f35;
+  --bs-btn-focus-shadow-rgb: 36, 107, 85;
+}
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: #7fb8a3; box-shadow: 0 0 0 .2rem rgba(36, 107, 85, .2);
+}
+.form-check-input:checked { background-color: #246b55; border-color: #246b55; }
+.page-link { color: #246b55; }
+.active > .page-link, .page-link.active { background-color: #246b55; border-color: #246b55; }
+.nav-pills .nav-link.active, .nav-pills .show > .nav-link { background-color: #246b55; }
+
+/* Colors that app.css writes directly (not through the variables) */
+.hf-table thead th { background: #e5f1eb; }
+.hf-table tbody tr:hover { background: #f2f8f5; }
+.hf-input-icon { background: #e5f1eb; }
+.hf-login-body { background: linear-gradient(135deg, #153f35 0%, #246b55 60%, #3f9a7b 100%); }
+.hf-register-close { background: #e5f1eb; }
+.hf-filtration-status-completed { color: #246b55; background: #e5f1eb; border-color: #a9d3c1; }
+.hf-control-page .hf-control-reading { background: #f2f8f5; border-color: #dfe9e3; }
+.hf-login-header { background: rgba(14, 42, 35, .55); }
+.hf-login-header-brand i { color: #8fd3b6; }
+.hf-brand-icon { color: #8fd3b6; }
+
+/* Landing page (index.php has its own styles; these override them) */
+body:has(.landing) { background: #0e2a23; }
+.landing { background-color: #0e2a23; font-family: 'DM Sans', sans-serif; }
+.landing::before { background: rgba(14, 52, 42, .72); }
+.landing::after { background: linear-gradient(180deg, rgba(10, 36, 29, .45) 0%, transparent 44%, rgba(10, 36, 29, .6) 100%); }
+.landing .hero h1, .landing .brand { font-family: 'Space Grotesk', sans-serif; }
+.landing .brand-mark { color: #8fd3b6; background: rgba(63, 154, 123, .22); border-color: rgba(143, 211, 182, .35); }
+.landing .button-primary { background: #2f8a6b; border-color: #2f8a6b; }
+.landing .button-primary:hover, .landing .button-primary:focus-visible { background: #246b55; border-color: #246b55; }
+.landing .button-outline { background: rgba(14, 42, 35, .25); }
+.landing .waves path:first-child { fill: rgba(63, 154, 123, .2); }
+.landing .waves path:last-child { fill: rgba(14, 42, 35, .8); }
+.registration-overlay { background: rgba(10, 36, 29, .78); }

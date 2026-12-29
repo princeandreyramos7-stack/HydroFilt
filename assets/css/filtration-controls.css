@@ -1,0 +1,12 @@
+.hf-control-page .hf-control-reading {
+    padding: .7rem .85rem;
+    background: #f3f7fc;
+    border: 1px solid #dbe7f5;
+    border-radius: .5rem;
+}
+.hf-control-page .hf-control-reading strong { color: var(--hf-primary-dark); }
+.hf-control-page .hf-card-header { font-weight: 600; }
+.hf-control-page [id$="status-badge"] { display: block; }
+.hf-control-page .hf-filtration-status-off,
+.hf-control-page .hf-filtration-status-running { font-size: 1rem; }
+.hf-control-page .btn { white-space: normal; }
